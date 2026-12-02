@@ -135,7 +135,11 @@ func TestModeMenuMouse(t *testing.T) {
 
 	x, y = modePoint(d, ModeYolo)
 	require.Equal(t, ActionSelectMode{Mode: ModeYolo}, d.HandleMsg(click(x, y, tea.MouseLeft)))
-	require.Nil(t, d.HandleMsg(click(x, y, tea.MouseRight)), "only a left click picks")
+	require.Equal(t, ActionSetDefaultMode{Mode: ModeYolo}, d.HandleMsg(click(x, y, tea.MouseRight)),
+		"a right-click makes the mode the default")
+	require.Nil(t, d.HandleMsg(click(x, y, tea.MouseMiddle)), "other buttons do nothing")
+	require.Nil(t, d.HandleMsg(click(d.frame.Min.X+3, d.frame.Min.Y, tea.MouseRight)),
+		"a right-click off the modes does nothing")
 	require.Nil(t, d.HandleMsg(click(d.frame.Min.X+3, d.frame.Min.Y, tea.MouseLeft)), "the title is not a mode")
 
 	require.IsType(t, ActionClose{}, d.HandleMsg(click(90, 5, tea.MouseLeft)), "a click outside closes the menu")

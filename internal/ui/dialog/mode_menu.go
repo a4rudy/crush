@@ -59,8 +59,9 @@ const (
 // ModeMenu is the popover the mode badge in the status bar opens. It lists
 // the modes and what each does. A mode is picked with a click, its number
 // key, or the arrows and enter; the menu shows the mode under the pointer in
-// the color of its badge. Picking with shift held makes the mode the one
-// Crush starts in instead, which the menu tags as the default.
+// the color of its badge. A right-click, or picking with shift held, makes
+// the mode the one Crush starts in instead, which the menu tags as the
+// default.
 type ModeMenu struct {
 	com      *common.Common
 	current  Mode
@@ -107,7 +108,7 @@ func NewModeMenu(com *common.Common, current, def Mode, anchor image.Point, pres
 	)
 	d.keyMap.SetDefault = key.NewBinding(
 		key.WithKeys("shift+enter"),
-		key.WithHelp("shift+enter", "set default"),
+		key.WithHelp("shift+enter/right-click", "set default"),
 	)
 	d.keyMap.Pick = key.NewBinding(
 		key.WithKeys("1", "2", "3", "4"),
@@ -225,18 +226,28 @@ func (d *ModeMenu) handleKey(msg tea.KeyPressMsg) Action {
 	return nil
 }
 
-// handleClick picks the mode clicked, or makes it the default when shift is
-// held. A press elsewhere inside the menu
+// handleClick picks the mode clicked, or makes it the default on a
+// right-click or with shift held. Most terminals keep shift+click for their
+// own text selection, so the right-click is the one that reliably arrives.
+// A left press elsewhere inside the menu
 // waits for a drag onto a mode, and any click outside it closes the menu,
 // including one on the badge that opened it.
 func (d *ModeMenu) handleClick(msg tea.MouseClickMsg) Action {
 	if !image.Pt(msg.X, msg.Y).In(d.frame) {
 		return ActionClose{}
 	}
-	if msg.Button != tea.MouseLeft {
+	m, onMode := d.modeAt(msg.X, msg.Y)
+	switch msg.Button {
+	case tea.MouseRight:
+		if onMode {
+			return ActionSetDefaultMode{Mode: m}
+		}
+		return nil
+	case tea.MouseLeft:
+	default:
 		return nil
 	}
-	if m, ok := d.modeAt(msg.X, msg.Y); ok {
+	if onMode {
 		return pick(m, msg.Mod.Contains(tea.ModShift))
 	}
 	d.pressed = true

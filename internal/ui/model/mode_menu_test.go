@@ -328,3 +328,18 @@ func TestSetDefaultModeByShiftClick(t *testing.T) {
 	require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
 	require.Equal(t, dialog.ModeCode, u.currentMode())
 }
+
+// Terminals keep shift+click for their own selection, so a right-click is
+// the mouse way to set the default that reliably reaches Crush.
+func TestSetDefaultModeByRightClick(t *testing.T) {
+	t.Parallel()
+	u, ws := newDefaultModeTestUI(t, "")
+	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	x, y := screenPos(t, u.View(), "Plan")
+
+	u.Update(tea.MouseClickMsg(tea.Mouse{X: x, Y: y, Button: tea.MouseRight}))
+	require.Equal(t, config.DefaultModePlan, ws.cfg.Options.DefaultMode)
+	require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
+	require.Equal(t, dialog.ModeCode, u.currentMode())
+	require.Contains(t, ansi.Strip(u.View().Content), "right-click set default")
+}
