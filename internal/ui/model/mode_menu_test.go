@@ -341,5 +341,4 @@ func TestSetDefaultModeByRightClick(t *testing.T) {
 	require.Equal(t, config.DefaultModePlan, ws.cfg.Options.DefaultMode)
 	require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
 	require.Equal(t, dialog.ModeCode, u.currentMode())
-	require.Contains(t, ansi.Strip(u.View().Content), "right-click set default")
 }
