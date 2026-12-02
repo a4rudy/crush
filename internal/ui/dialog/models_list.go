@@ -96,10 +96,11 @@ func (f *ModelsList) SetSelected(index int) {
 	}
 }
 
-// SetSelectedItem sets the selected item in the list by item ID.
-func (f *ModelsList) SetSelectedItem(itemID string) {
+// SetSelectedItem selects the model item with the given ID, reporting
+// whether it is listed.
+func (f *ModelsList) SetSelectedItem(itemID string) bool {
 	if itemID == "" {
-		return
+		return false
 	}
 
 	// Walk the selectable model items using the same helpers that
@@ -107,9 +108,10 @@ func (f *ModelsList) SetSelectedItem(itemID string) {
 	// list layout.
 	for ok := f.SelectFirst(); ok; ok = f.SelectNext() {
 		if mi, is := f.SelectedItem().(*ModelItem); is && mi.ID() == itemID {
-			return
+			return true
 		}
 	}
+	return false
 }
 
 // SelectNext selects the next model item, skipping any non-focusable items

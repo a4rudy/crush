@@ -223,6 +223,9 @@ func wrapEvent(ev any) *pubsub.Payload {
 				IsDevelopment:  e.IsDevelopment,
 			},
 		})
+	case app.CatalogsRefreshedMsg:
+		// Remote clients read provider catalogs from their own process.
+		return nil
 	case pubsub.Event[skills.Event]:
 		return envelope(pubsub.PayloadTypeSkillsEvent, pubsub.Event[proto.SkillsEvent]{
 			Type:    e.Type,
