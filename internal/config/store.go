@@ -266,19 +266,42 @@ func (s *ConfigStore) ShouldOnboard() bool {
 	return true
 }
 
+// hyperClient fetches the Hyper catalog with the store's live credential.
+func (s *ConfigStore) hyperClient() realHyperClient {
+	return realHyperClient{
+		baseURL:      hyperp.BaseURL(),
+		resolveKey:   s.hyperKey,
+		refreshToken: s.refreshHyperToken,
+	}
+}
+
+func (s *ConfigStore) refreshHyperToken(ctx context.Context) error {
+	return s.RefreshOAuthToken(ctx, ScopeGlobal, hyperp.Name)
+}
+
+// hyperKey renews an expired Hyper login before handing out its key: Hyper
+// answers an expired token with its public catalog, not a 401.
+func (s *ConfigStore) hyperKey(ctx context.Context) string {
+	key := ResolveHyperAPIKey(s.Config())
+	pc, ok := s.Config().Providers.Get(hyperp.Name)
+	if !ok || pc.OAuthToken == nil || pc.OAuthToken.AccessToken != key || !pc.OAuthToken.IsExpired() {
+		return key
+	}
+	if err := s.refreshHyperToken(ctx); err != nil {
+		slog.Warn("Failed to refresh expired Hyper token", "error", err)
+		return key
+	}
+	return ResolveHyperAPIKey(s.Config())
+}
+
 // RefetchHyperProvider re-fetches the Hyper provider catalog from the
 // remote API and updates the in-memory known providers list and config.
 // This is called after OAuth authentication completes so the latest
 // models are available without restarting.
 func (s *ConfigStore) RefetchHyperProvider(ctx context.Context) error {
-	// Build a fresh client that reads the API key from the live config,
-	// not the stale snapshot captured at startup. The syncer's original
-	// client closes over the startup config and would send an expired
-	// token after OAuth re-authentication.
-	hyperSyncer.SetFetch(realHyperClient{
-		baseURL:    hyperp.BaseURL(),
-		resolveKey: func() string { return ResolveHyperAPIKey(s.Config()) },
-	}.Get)
+	// The syncer may still hold the client of another store in this
+	// process, which would present that store's credential.
+	hyperSyncer.SetFetch(s.hyperClient().Get)
 
 	hyperProvider, err := hyperSyncer.Refetch(ctx)
 	if err != nil {
