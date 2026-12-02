@@ -47,9 +47,9 @@ const (
 	modeMenuTitle = "Mode"
 	// modeMenuGutter is the focus bar and the space after it.
 	modeMenuGutter = 2
-	// modeMenuKeyWidth is the check mark, the number key and the spaces
-	// after each at the end of a mode's name row.
-	modeMenuKeyWidth = 4
+	// modeMenuKeyWidth is the number key and the space after it at the end
+	// of a mode's name row.
+	modeMenuKeyWidth = 2
 	// modeMenuChrome is the border and padding on both sides.
 	modeMenuChrome = 4
 	// modeMenuPadY is the blank rows between the frame and the modes.
@@ -108,7 +108,7 @@ func NewModeMenu(com *common.Common, current, def Mode, anchor image.Point, pres
 	)
 	d.keyMap.SetDefault = key.NewBinding(
 		key.WithKeys("shift+enter"),
-		key.WithHelp("shift+enter/right-click", "set default"),
+		key.WithHelp("shift+enter", "set default"),
 	)
 	d.keyMap.Pick = key.NewBinding(
 		key.WithKeys("1", "2", "3", "4"),
@@ -350,25 +350,28 @@ func (d *ModeMenu) optionLines(m Mode, w int, withDesc bool) []string {
 	}
 	space := func(n int) string { return fill.Render(strings.Repeat(" ", max(0, n))) }
 
+	// The mode in use is marked by a check in a block of its accent, with
+	// the bar running down from it; the focused mode has the bar alone.
+	current := m == d.current
 	gutter := space(modeMenuGutter)
-	if focused {
+	if focused || current {
 		gutter = accent.Render("▌") + space(1)
 	}
-	check := " "
-	if m == d.current {
-		check = styles.CheckIcon
+	nameGutter := gutter
+	if current {
+		nameGutter = lipgloss.NewStyle().Foreground(t.CheckInk).Background(d.accent(m)).Render(styles.CheckIcon) + space(1)
 	}
-	// The tag goes on the default mode, but only where it leaves the name
-	// a cell.
+	// The tag sits just before the default mode's number, but only where
+	// the whole name still fits beside it.
 	tag, tagW := "", 0
-	if m == d.def && w-modeMenuGutter-modeMenuKeyWidth-d.tagWidth() > 1 {
+	if m == d.def && w-modeMenuGutter-modeMenuKeyWidth-d.tagWidth() > lipgloss.Width(o.name) {
 		tag, tagW = t.DefaultTag.String()+space(1), d.tagWidth()
 	}
 
 	label := ansi.Truncate(o.name, max(0, w-modeMenuGutter-modeMenuKeyWidth-tagW-1), "…")
-	lines := []string{gutter + name.Render(label) +
+	lines := []string{nameGutter + name.Render(label) +
 		space(w-modeMenuGutter-lipgloss.Width(label)-tagW-modeMenuKeyWidth) +
-		tag + accent.Render(check) + space(1) + num.Render(strconv.Itoa(int(m)+1)) + space(1)}
+		tag + num.Render(strconv.Itoa(int(m)+1)) + space(1)}
 	if !withDesc {
 		return lines
 	}

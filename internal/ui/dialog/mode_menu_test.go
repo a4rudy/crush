@@ -72,7 +72,7 @@ func TestModeMenuHitRowsMatchWhatIsDrawn(t *testing.T) {
 		require.Contains(t, lines[r.Min.Y], o.name, "first row of %s", o.name)
 		require.Contains(t, lines[r.Max.Y-1], o.desc, "last row of %s", o.name)
 	}
-	require.Contains(t, lines[d.rows[ModeYolo].Min.Y], "✓ 3", "the current mode is checked")
+	require.Contains(t, lines[d.rows[ModeYolo].Min.Y], "✓ YOLO", "the current mode is checked")
 	require.NotContains(t, lines[d.rows[ModeCode].Min.Y], "✓")
 }
 
@@ -186,7 +186,7 @@ func TestModeMenuTagsTheDefault(t *testing.T) {
 	d, scr := newTestModeMenu(t, ModeCode, 100, 40, false)
 	frame := d.frame
 	lines := strings.Split(screenText(scr), "\n")
-	require.Equal(t, "Code DEFAULT ✓ 1", rowWords(lines[d.rows[ModeCode].Min.Y]))
+	require.Equal(t, "✓ Code DEFAULT 1", rowWords(lines[d.rows[ModeCode].Min.Y]))
 	for _, m := range []Mode{ModePlan, ModeYolo, ModeSysadmin} {
 		require.NotContains(t, lines[d.rows[m].Min.Y], "DEFAULT")
 	}
